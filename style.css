@@ -1,0 +1,494 @@
+/* Two modes (day / night) x three hues. Contrast is audited against WCAG AA; see the README before changing a value. */
+
+/* Base: night + indigo, and the fallback when JavaScript never runs to set the attributes. */
+:root {
+    color-scheme: dark;
+    --bg: #15181f;
+    --card: #1e222c;
+    --text: #f2f4fa;
+    --muted: #949db3;
+    --line: #2d3342;
+    --accent: #5a5de8;
+    --accent-2: #7a4fe3;
+    --accent-ink: #ffffff;
+    --busy: #a5b4fc;
+    --danger: #ff8a9b;
+    --glow-a: rgba(99, 102, 241, 0.22);
+    --glow-b: rgba(168, 85, 247, 0.16);
+    --shadow: rgba(0, 0, 0, 0.65);
+}
+
+/* No-JavaScript fallback: follow the OS. */
+@media (prefers-color-scheme: light) {
+    :root:not([data-theme]) {
+        color-scheme: light;
+        --bg: #eef1f7;
+        --card: #ffffff;
+        --text: #141824;
+        --muted: #667087;
+        --line: #e1e6f0;
+        --accent: #4f46e5;
+        --accent-2: #7c3aed;
+        --busy: #4338ca;
+        --danger: #c02639;
+        --glow-a: rgba(99, 102, 241, 0.30);
+        --glow-b: rgba(168, 85, 247, 0.22);
+        --shadow: rgba(79, 70, 229, 0.22);
+    }
+}
+
+:root[data-theme="light"] {
+    color-scheme: light;
+    --bg: #eef1f7;
+    --card: #ffffff;
+    --text: #141824;
+    --muted: #667087;
+    --line: #e1e6f0;
+    --accent: #4f46e5;
+    --accent-2: #7c3aed;
+    --busy: #4338ca;
+    --danger: #c02639;
+    --glow-a: rgba(99, 102, 241, 0.30);
+    --glow-b: rgba(168, 85, 247, 0.22);
+    --shadow: rgba(79, 70, 229, 0.22);
+}
+
+:root[data-theme="dark"][data-palette="emerald"] {
+    --bg: #0e1714;
+    --card: #16241f;
+    --text: #edf7f2;
+    --muted: #8fa89c;
+    --line: #26382f;
+    --accent: #10b981;
+    --accent-2: #14b8a6;
+    --accent-ink: #04231a;
+    --busy: #6ee7b7;
+    --glow-a: rgba(16, 185, 129, 0.20);
+    --glow-b: rgba(56, 189, 248, 0.14);
+}
+
+:root[data-theme="dark"][data-palette="amber"] {
+    --bg: #1a1510;
+    --card: #26201a;
+    --text: #fdf6ec;
+    --muted: #b2a38d;
+    --line: #3a3126;
+    --accent: #f59e0b;
+    --accent-2: #fb923c;
+    --accent-ink: #241703;
+    --busy: #fcd34d;
+    --glow-a: rgba(245, 158, 11, 0.20);
+    --glow-b: rgba(239, 68, 68, 0.14);
+}
+
+:root[data-theme="light"][data-palette="emerald"] {
+    --bg: #e9f5ef;
+    --card: #ffffff;
+    --text: #0f1f19;
+    --muted: #52695f;
+    --line: #d6e8df;
+    --accent: #047857;
+    --accent-2: #0d7490;
+    --accent-ink: #ffffff;
+    --busy: #065f46;
+    --glow-a: rgba(16, 185, 129, 0.30);
+    --glow-b: rgba(56, 189, 248, 0.22);
+    --shadow: rgba(4, 120, 87, 0.20);
+}
+
+:root[data-theme="light"][data-palette="amber"] {
+    --bg: #fdf4e7;
+    --card: #ffffff;
+    --text: #231a0d;
+    --muted: #6d5c43;
+    --line: #f0e4d0;
+    --accent: #b45309;
+    --accent-2: #c2410c;
+    --accent-ink: #ffffff;
+    --busy: #92400e;
+    --glow-a: rgba(245, 158, 11, 0.32);
+    --glow-b: rgba(244, 63, 94, 0.20);
+    --shadow: rgba(180, 83, 9, 0.20);
+}
+
+*,
+*::before,
+*::after {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+/* Two offset colour washes over the base, so the page reads as more than one hue. */
+body {
+    min-height: 100dvh;
+    display: grid;
+    place-items: safe center;
+    padding: clamp(0.75rem, 4vw, 2rem);
+    background-color: var(--bg);
+    background-image:
+        radial-gradient(55rem 38rem at 12% -12%, var(--glow-a), transparent 68%),
+        radial-gradient(48rem 34rem at 92% 112%, var(--glow-b), transparent 68%);
+    color: var(--text);
+    font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    transition: background-color 0.3s ease, color 0.3s ease;
+}
+
+.container {
+    width: 100%;
+    max-width: 52rem;
+    padding: clamp(1.25rem, 4vw, 2.1rem);
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 20px;
+    box-shadow: 0 30px 70px -28px var(--shadow);
+    text-align: center;
+    transition: background 0.3s ease, border-color 0.3s ease;
+}
+
+.layout {
+    display: grid;
+    gap: clamp(1.25rem, 2.5vw, 2rem);
+    align-items: center;
+}
+
+/* Side by side once there is room; stacked below that, which is the only time the page scrolls. */
+@media (min-width: 44rem) {
+    .layout {
+        grid-template-columns: minmax(0, 1fr) minmax(0, 0.78fr);
+    }
+
+    .layout .pane {
+        text-align: left;
+    }
+
+    .layout .pane--result {
+        text-align: center;
+    }
+}
+
+h1 {
+    font-size: clamp(1.6rem, 6vw, 2.15rem);
+    letter-spacing: -0.01em;
+}
+
+/* Gradient-filled heading, guarded so unsupported browsers keep solid --text rather than transparent. */
+@supports (background-clip: text) or (-webkit-background-clip: text) {
+    h1 {
+        background-image: linear-gradient(120deg, var(--accent), var(--accent-2));
+        -webkit-background-clip: text;
+        background-clip: text;
+        color: transparent;
+    }
+}
+
+.lede {
+    margin-top: 0.45rem;
+    font-size: 1rem;
+    color: var(--muted);
+}
+
+/* ---------- Theme controls ---------- */
+
+.theme-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 0.9rem;
+}
+
+.swatches {
+    display: flex;
+    gap: 0.6rem;
+}
+
+.swatch {
+    width: 1.6rem;
+    height: 1.6rem;
+    border: 0;
+    border-radius: 999px;
+    cursor: pointer;
+    transition: transform 0.15s ease;
+}
+
+/* Fixed hues rather than var(--accent), so each swatch previews the pair it selects. */
+.swatch[data-palette="indigo"] {
+    background-image: linear-gradient(135deg, #6366f1, #a855f7);
+}
+
+.swatch[data-palette="emerald"] {
+    background-image: linear-gradient(135deg, #10b981, #38bdf8);
+}
+
+.swatch[data-palette="amber"] {
+    background-image: linear-gradient(135deg, #f59e0b, #f43f5e);
+}
+
+.swatch[aria-pressed="true"] {
+    outline: 2px solid var(--text);
+    outline-offset: 3px;
+}
+
+.theme-toggle {
+    display: grid;
+    place-items: center;
+    width: 2.6rem;
+    height: 2.6rem;
+    color: var(--muted);
+    background: transparent;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    cursor: pointer;
+    transition: color 0.2s ease, background 0.2s ease, border-color 0.2s ease;
+}
+
+.theme-toggle .icon {
+    width: 1.35rem;
+    height: 1.35rem;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.9;
+}
+
+.theme-toggle .icon-sun circle {
+    fill: currentColor;
+    stroke: none;
+}
+
+/* The button offers the theme you are not in; night is the base, so the sun shows by default. */
+.icon-sun {
+    display: block;
+}
+
+.icon-moon {
+    display: none;
+}
+
+@media (prefers-color-scheme: light) {
+    :root:not([data-theme]) .icon-sun {
+        display: none;
+    }
+
+    :root:not([data-theme]) .icon-moon {
+        display: block;
+    }
+}
+
+:root[data-theme="light"] .icon-sun {
+    display: none;
+}
+
+:root[data-theme="light"] .icon-moon {
+    display: block;
+}
+
+/* ---------- Form ---------- */
+
+form {
+    text-align: left;
+}
+
+label {
+    display: block;
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: var(--muted);
+    margin-top: 1.25rem;
+    margin-bottom: 0.45rem;
+}
+
+input {
+    width: 100%;
+    padding: 1rem 1.15rem;
+    font: inherit;
+    color: var(--text);
+    background: transparent;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    outline: 0;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+input:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 4px var(--glow-a);
+}
+
+/* Scoped to the form so the round theme controls are not stretched to 100%. */
+form button {
+    width: 100%;
+    margin-top: 1.15rem;
+    padding: 1.05rem;
+    font: inherit;
+    font-weight: 600;
+    color: var(--accent-ink);
+    background-image: linear-gradient(135deg, var(--accent), var(--accent-2));
+    border: 0;
+    border-radius: 12px;
+    cursor: pointer;
+    box-shadow: 0 10px 24px -10px var(--shadow);
+    transition: filter 0.2s ease, transform 0.12s ease;
+}
+
+form button:active:not(:disabled) {
+    transform: scale(0.98);
+}
+
+/* The disabled attribute is the real guard; this is only its appearance. */
+form button:disabled {
+    opacity: 0.65;
+    cursor: progress;
+}
+
+:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+}
+
+/* ---------- Status line ---------- */
+
+.status {
+    margin-top: 1rem;
+    font-size: 0.92rem;
+    color: var(--muted);
+}
+
+.status--busy {
+    color: var(--busy);
+    font-weight: 500;
+}
+
+.status--error {
+    color: var(--danger);
+    font-weight: 500;
+}
+
+/* ---------- Preview and download ---------- */
+
+.preview {
+    display: grid;
+    place-items: center;
+    width: 100%;
+    max-width: 15rem;
+    margin: 0 auto;
+    aspect-ratio: 1;
+    padding: 0.85rem;
+    border: 1px dashed var(--line);
+    border-radius: 16px;
+    transition: background 0.25s ease, border-color 0.25s ease;
+}
+
+/* A white quiet zone is kept in every palette so the code stays scannable. */
+.preview.is-visible {
+    background: #fff;
+    border-style: solid;
+    border-color: transparent;
+    box-shadow: 0 14px 34px -16px var(--shadow);
+}
+
+.preview img {
+    display: none;
+    width: 100%;
+    border-radius: 6px;
+}
+
+.preview.is-visible img {
+    display: block;
+}
+
+.preview__empty {
+    padding: 0 1rem;
+    font-size: 0.9rem;
+    color: var(--muted);
+}
+
+.preview.is-visible .preview__empty {
+    display: none;
+}
+
+.actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.6rem;
+    justify-content: center;
+    margin-top: 0.9rem;
+}
+
+/* An author display value beats the browser rule for [hidden], so restate it. */
+.actions[hidden] {
+    display: none;
+}
+
+.download,
+.reset {
+    padding: 0.72rem 1.5rem;
+    font: inherit;
+    font-size: 0.95rem;
+    font-weight: 600;
+    line-height: 1.2;
+    white-space: nowrap;
+    border: 1px solid transparent;
+    border-radius: 999px;
+    transition: filter 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+}
+
+.download {
+    display: inline-block;
+    color: var(--accent-ink);
+    text-decoration: none;
+    background-image: linear-gradient(135deg, var(--accent), var(--accent-2));
+    box-shadow: 0 8px 18px -10px var(--shadow);
+}
+
+/* Secondary to the download, so it is outlined rather than filled. */
+.reset {
+    color: var(--muted);
+    background: transparent;
+    border-color: var(--line);
+    cursor: pointer;
+}
+
+/* ---------- Validation feedback ---------- */
+
+.error {
+    border-color: var(--danger);
+    animation: shake 0.3s linear 2;
+}
+
+@keyframes shake {
+    0%, 100% { transform: translateX(0); }
+    25% { transform: translateX(-4px); }
+    75% { transform: translateX(4px); }
+}
+
+/* Only devices with a real pointer: on touch screens :hover sticks after a tap. */
+@media (hover: hover) {
+    .swatch:hover {
+        transform: scale(1.15);
+    }
+
+    .theme-toggle:hover {
+        color: var(--text);
+        background: var(--line);
+    }
+
+    form button:hover:not(:disabled) {
+        filter: brightness(1.1) saturate(1.05);
+    }
+
+    .download:hover {
+        filter: brightness(1.1) saturate(1.05);
+    }
+
+    .reset:hover {
+        color: var(--text);
+        border-color: var(--text);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .error { animation: none; }
+    .preview { transition: none; }
+    body, .container, button, input, .download, .swatch { transition: none; }
+}

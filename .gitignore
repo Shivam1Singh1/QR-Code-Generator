@@ -1,0 +1,50 @@
+# ---------------------------------------------------------------
+# QR Code Generator
+#
+# This is a dependency-free static site; the entries below exist to
+# keep OS, editor and ad-hoc tooling artefacts out of the repository.
+# ---------------------------------------------------------------
+
+# OS metadata
+Thumbs.db
+Thumbs.db:encryptable
+ehthumbs.db
+Desktop.ini
+$RECYCLE.BIN/
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+
+# Editors and IDEs
+.vscode/
+!.vscode/extensions.json
+.idea/
+*.swp
+*.swo
+*~
+*.sublime-workspace
+
+# Logs and crash dumps
+*.log
+npm-debug.log*
+yarn-error.log*
+
+# Present only if a static server or formatter is run ad hoc
+# (e.g. `npx serve .`, `npx prettier`); not part of the app.
+node_modules/
+.npm/
+.cache/
+package-lock.json
+
+# Environment files — must never be committed
+.env
+.env.*
+!.env.example
+
+# Build and temp output
+dist/
+build/
+*.tmp
+*.bak

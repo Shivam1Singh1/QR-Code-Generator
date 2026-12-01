@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Turn any text or link into a downloadable QR code.">
+    <meta name="color-scheme" content="dark light">
+
+    <!-- Egress limited to the QR service. script-src is omitted on purpose: 'self' does not match file:// in Chromium. -->
+    <meta http-equiv="Content-Security-Policy"
+        content="connect-src https://api.qrserver.com; img-src 'self' blob: data:; object-src 'none'; base-uri 'none'; form-action 'none'">
+
+    <title>QR Code Generator</title>
+
+    <script>
+        // Resolves mode and palette before first paint so a saved choice never flashes. Keys must match script.js.
+        (function () {
+            function read(key) {
+                try { return localStorage.getItem(key); } catch (e) { return null; }
+            }
+            var mode = read("qr-theme");
+            if (mode !== "light" && mode !== "dark") {
+                mode = window.matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
+            }
+            var palette = read("qr-palette");
+            if (palette !== "emerald" && palette !== "amber") palette = "indigo";
+
+            var el = document.documentElement;
+            el.setAttribute("data-theme", mode);
+            el.setAttribute("data-palette", palette);
+        })();
+    </script>
+
+    <link rel="icon"
+        href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><rect width='16' height='16' rx='3' fill='%236366f1'/><g fill='%23fff'><rect x='3' y='3' width='4' height='4'/><rect x='9' y='3' width='4' height='4'/><rect x='3' y='9' width='4' height='4'/><rect x='9' y='9' width='2' height='2'/><rect x='11' y='11' width='2' height='2'/></g></svg>">
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+    <main class="container">
+        <div class="theme-bar">
+            <div class="swatches" role="group" aria-label="Colour palette">
+                <button type="button" class="swatch" data-palette="indigo" aria-pressed="true"
+                    aria-label="Indigo palette" title="Indigo"></button>
+                <button type="button" class="swatch" data-palette="emerald" aria-pressed="false"
+                    aria-label="Emerald palette" title="Emerald"></button>
+                <button type="button" class="swatch" data-palette="amber" aria-pressed="false"
+                    aria-label="Amber palette" title="Amber"></button>
+            </div>
+
+            <!-- Both icons ship here and CSS reveals the right one, so it is correct on first paint. -->
+            <button type="button" class="theme-toggle" id="theme-toggle"
+                aria-label="Switch between day and night theme">
+                <svg class="icon icon-sun" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                    <circle cx="12" cy="12" r="4.2" />
+                    <g stroke-linecap="round">
+                        <path d="M12 2.2v2.4M12 19.4v2.4M2.2 12h2.4M19.4 12h2.4" />
+                        <path d="M5.1 5.1l1.7 1.7M17.2 17.2l1.7 1.7M18.9 5.1l-1.7 1.7M6.8 17.2l-1.7 1.7" />
+                    </g>
+                </svg>
+                <svg class="icon icon-moon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                    <path d="M20.5 14.8A8.6 8.6 0 1 1 9.2 3.5a7 7 0 0 0 11.3 11.3z" stroke-linejoin="round" />
+                </svg>
+            </button>
+        </div>
+
+        <div class="layout">
+            <section class="pane">
+                <h1>QR Code Generator</h1>
+                <p class="lede">Turn any text or link into a scannable code.</p>
+
+                <form id="qr-form" novalidate>
+                    <label for="qr-text">Text or URL</label>
+                    <input type="text" id="qr-text" name="qr-text" placeholder="https://example.com" autocomplete="off"
+                        enterkeyhint="go" aria-describedby="qr-status">
+                    <button type="submit" id="qr-submit">Generate QR Code</button>
+                </form>
+
+                <noscript>
+                    <p class="status status--error">This generator needs JavaScript enabled.</p>
+                </noscript>
+
+                <p class="status" id="qr-status" role="status" aria-live="polite" hidden></p>
+            </section>
+
+            <section class="pane pane--result">
+                <!-- The panel keeps its size whether empty or filled, so revealing the code shifts nothing. -->
+                <div class="preview" id="qr-preview">
+                    <!-- src is intentionally absent: src="" resolves to the page URL and re-requests the document as an image. -->
+                    <img id="qr-image" alt="">
+                    <p class="preview__empty">Your QR code appears here</p>
+                </div>
+
+                <div class="actions" id="qr-actions" hidden>
+                    <a class="download" id="qr-download" href="#" download="qr-code.png">Download PNG</a>
+                    <button type="button" class="reset" id="qr-reset">Reset</button>
+                </div>
+            </section>
+        </div>
+    </main>
+
+    <script src="script.js" defer></script>
+</body>
+
+</html>
