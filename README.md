@@ -1,103 +1,106 @@
 # QR Code Generator
 
-A single-page web app that turns any text or URL into a scannable QR code and offers it as a PNG download. The code image itself is rendered by the public **goQR** web service; this app is the interface, validation and error handling around it.
+## Application Overview
 
-No build step, no dependencies, no API key — three static files served from the repository root.
+A single-page web application that turns any text or URL into a scannable QR
+code and offers it as a downloadable PNG. Codes are rendered by the public goQR
+service; the page itself is a static front end over that API, with no backend,
+no build step and no third-party code.
 
----
+## Key Features
 
-## Features
+- **Generate a QR code** from any text or URL, rendered at 300 × 300 px.
+- **Download as PNG** and **Reset**, both driven from the same in-memory blob.
+- **Day and night themes** plus three colour palettes (indigo, emerald, amber),
+  each persisted in `localStorage`.
+- **Automatic theme cycling** — the page walks all six theme-and-palette
+  combinations every ten seconds until the visitor touches any theme control, at
+  which point it stops for the session. Skipped entirely under
+  `prefers-reduced-motion`.
+- **No flash of the wrong theme** — a small bootstrap script resolves the stored
+  mode and palette before first paint.
+- **Request timeout** — a hung request is aborted after 15 seconds rather than
+  leaving the form disabled indefinitely.
+- **Distinct failure messages** for offline, timeout, a non-OK response, and a
+  response that is not an image.
+- **Stable layout** — the result panel keeps its size whether empty or filled,
+  so revealing a code shifts nothing on the page.
+- **Accessible** — labelled form controls, `role="status"` with `aria-live` for
+  progress and errors, `aria-pressed` on the palette swatches, and a
+  `<noscript>` notice.
+- **Restricted egress** via a Content Security Policy limiting `connect-src` to
+  the QR service.
 
-| Feature | Detail |
-|---|---|
-| QR generation | 300×300 PNG from arbitrary text or a URL |
-| Correct encoding | The payload is percent-encoded, so `&`, `#`, `?` and `+` survive intact |
-| PNG download | The image is fetched as a blob, so it can be saved directly |
-| Error handling | Offline, timeout, HTTP error and non-image responses each get their own message |
-| Request timeout | Requests abort after 15 s instead of hanging indefinitely |
-| Keyboard support | Real `<form>` semantics — <kbd>Enter</kbd> submits; the button is `disabled` while busy |
-| Empty-input guard | Refused with a shake animation and a message; no request is sent |
-| Accessibility | Labelled input, `role="status"` live region, descriptive `alt` text, visible focus rings, reduced-motion support |
-| Day / night theme | Toggle that defaults to the OS setting and remembers an explicit choice |
-| Three palettes | Indigo, emerald and amber, each tuned separately for day and night; the hue survives a mode switch |
-| Audited contrast | All six mode x hue combinations meet WCAG AA for text and UI boundaries |
-| Responsive | Fluid layout down to small phones |
-
----
-
-## Technology stack
+## Technology Stack
 
 | Layer | Technology |
 |---|---|
-| Markup | HTML5 |
-| Styling | CSS3 — custom properties, `prefers-color-scheme`, `clamp()`, keyframe animation |
-| Logic | Vanilla JavaScript (ES2022), no framework |
-| External API | [goQR API](https://goqr.me/api/) — `https://api.qrserver.com/v1/create-qr-code/` (no key, no registration) |
-| Browser APIs | `fetch`, `AbortSignal.timeout`, `Blob`, `URL.createObjectURL`, `navigator.onLine`, `matchMedia`, `localStorage` |
+| Markup | HTML5, inline SVG icons |
+| Styling | CSS3 — custom properties, attribute selectors for theming, `clamp()` |
+| Logic | Vanilla JavaScript (ES2020+), strict mode |
+| Browser APIs | `fetch`, `AbortSignal.timeout`, `URL.createObjectURL`, `localStorage`, `matchMedia`, Page Visibility |
+| External service | [goQR](https://goqr.me/api/) — `api.qrserver.com` |
+| Dependencies | None |
 | Build tooling | None |
 
----
+## Technical Implementation
 
-## Project structure
+**Blob-backed images.** Rather than assigning the API URL straight to
+`img.src`, the response is fetched, validated and converted to a blob, and one
+object URL backs both the preview and the download link. This makes failures
+catchable in JavaScript — a direct `src` assignment only surfaces an opaque
+`onerror` — and gives the download a real file rather than a cross-origin
+navigation. Object URLs are revoked when replaced, when the result is cleared,
+and on `pagehide`, so nothing leaks.
 
-```
-QR-Code-Generator/
-├── index.html     Form, status region, preview, download link, theme controls, CSP
-├── style.css      Six palettes, card layout, state styles, animations
-├── script.js      Request building, blob handling, error classification, theme state
-├── .gitignore     OS / editor / ad-hoc tooling artefacts
-└── README.md      This file
-```
+**Response validation.** A non-OK status throws, and the `Content-Type` is
+checked to start with `image/`: goQR answers malformed requests with
+`text/plain`, which would otherwise become a broken image. Every request carries
+`AbortSignal.timeout(15000)`.
 
-Files sit at the repository root rather than in a subfolder so the project can be published with GitHub Pages as-is — Pages serves `index.html` from the root of the selected branch.
+**Failure classification.** `describeFailure()` distinguishes offline (checked
+as `navigator.onLine === false`, strictly, so a missing property is not read as
+offline), a `TimeoutError`, and everything else, which reports the underlying
+message.
 
----
+**Theme bootstrap.** Mode and palette are resolved by an inline script in
+`<head>` that reads `localStorage` and stamps `data-theme` and `data-palette` on
+`<html>` before the stylesheet paints, so a saved choice never flashes. The main
+script then re-reads the same keys to sync the toggle tooltip and swatch
+`aria-pressed` states. Storage access is guarded throughout, since
+`localStorage` throws in some private-browsing modes.
 
-## Running the application
+**System preference tracking.** A `prefers-color-scheme` change updates the mode
+only while no explicit choice has been stored — storing `null` is what keeps the
+operating system in charge.
 
-The app is static, so opening the file directly works:
+**Automatic cycling.** `nextTheme()` treats the current mode and palette as a
+single index into the six combinations and advances by one, changing palette each
+step and mode every third. Cycling deliberately does not persist, so it cannot
+overwrite a chosen theme, and the interval is disarmed while the tab is hidden.
+
+**Input handling.** Empty submissions are blocked with a shake animation and a
+message. Resubmission during a request is prevented with the `disabled`
+attribute rather than a `pointer-events` rule, so a keyboard resubmit is also
+stopped.
+
+## Installation & Execution
+
+No dependencies and no build. An internet connection is required, since codes
+are rendered by a remote service.
 
 ```bash
-start index.html          # Windows
-open index.html           # macOS
-xdg-open index.html       # Linux
+# Serve it (recommended — the context the CSP is written for)
+npx serve .                      # or: python3 -m http.server 8000
 ```
 
-Or serve the folder over HTTP, which is closer to production:
+Opening `index.html` directly also works.
 
-```bash
-npx serve .
-# or
-python -m http.server 8000
-```
-
-An internet connection is required, since the QR image is produced by the remote service.
+To deploy, publish the directory as a static site; no configuration is needed.
 
 ---
 
-## How it works
-
-1. **Submit** — the handler calls `preventDefault()`, trims the input, and returns early with a message if it is empty. No network call is made for empty input.
-
-2. **Request** — `generate(text)` builds the URL:
-
-   ```js
-   `${API}?size=${SIZE}x${SIZE}&margin=${MARGIN}&data=${encodeURIComponent(text)}`
-   ```
-
-   `encodeURIComponent` is load-bearing. Concatenating raw text would terminate the `data` parameter at the first `&` and silently truncate the payload — `Tom & Jerry` would encode only `Tom `, and a URL with a query string would lose everything after the `?`.
-
-3. **Timeout** — the request carries `AbortSignal.timeout(15000)`. Without it, a hung connection would leave the status stuck on "Generating…" and the submit button disabled with no way to recover.
-
-4. **Response validation** — two checks before the response is trusted:
-   - `response.ok`, which rejects HTTP errors.
-   - `Content-Type` must start with `image/`. goQR answers a malformed request with **HTTP 400 and `text/plain`**, and some captive portals return an HTML page with HTTP 200; without this check either would be loaded into the `<img>` and shown as a broken-image icon with no explanation.
-
-5. **Blob handling** — the body is read as a blob rather than assigned straight to `img.src`. This is what makes a failure catchable, and it lets a single object URL back both the preview and the download link. The previous object URL is revoked before a new one is created, and again on `pagehide`, so blobs are not leaked.
-
-6. **Failure classification** — `describeFailure()` reports, in order: offline device, then timeout (`TimeoutError`), then the underlying error message.
-
-### API reference
+## API reference
 
 | Parameter | Value sent | Meaning |
 |---|---|---|
@@ -189,5 +192,3 @@ All tunables are constants at the top of [script.js](script.js):
 Colours are driven by custom properties in the `:root` and `[data-theme][data-palette]` blocks at the top of [style.css](style.css).
 
 > If you point `API` at a different host, update the `connect-src` directive in the Content-Security-Policy meta tag in [index.html](index.html) to match, or the request will be blocked.
-
----
